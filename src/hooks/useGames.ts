@@ -2,9 +2,11 @@ import apiClient from "@/services/api-client";
 import { CanceledError } from "axios";
 import { useEffect, useState } from "react";
 
-interface Game {
+export interface Game {
   id: number;
   title: string;
+  thumbnail: string;
+  platform: string;
 }
 
 const useGames = () => {
