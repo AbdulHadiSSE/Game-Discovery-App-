@@ -7,4 +7,8 @@ export default axios.create({
     "x-rapidapi-key": import.meta.env.VITE_RAPIDAPI_KEY,
     "x-rapidapi-host": import.meta.env.VITE_RAPIDAPI_HOST,
   },
+
+  params: {
+    key: import.meta.env.VITE_RAWG_KEY,
+  },
 });
