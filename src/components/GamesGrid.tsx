@@ -3,12 +3,7 @@ import { useEffect, useState } from "react";
 
 interface Game {
   id: number;
-  name: string;
-}
-
-interface FetchGamesResponse {
-  count: number;
-  results: Game[];
+  title: string;
 }
 
 const GamesGrid = () => {
@@ -17,8 +12,8 @@ const GamesGrid = () => {
 
   useEffect(() => {
     apiClient
-      .get<FetchGamesResponse>("/games")
-      .then((res) => setGames(res.data.results))
+      .get<Game[]>("/games")
+      .then((res) => setGames(res.data))
       .catch((err) => setError(err.message));
   }, []);
 
@@ -27,7 +22,7 @@ const GamesGrid = () => {
       {error && <p>{error}</p>}
       <ul>
         {games.map((game) => (
-          <li key={game.id}>{game.name}</li>
+          <li key={game.id}>{game.title}</li>
         ))}
       </ul>
     </>
