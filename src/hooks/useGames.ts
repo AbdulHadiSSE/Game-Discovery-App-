@@ -1,13 +1,7 @@
 import apiClient from "@/services/api-client";
+import type { Game } from "@/entities/Game";
 import { CanceledError } from "axios";
 import { useEffect, useState } from "react";
-
-export interface Game {
-  id: number;
-  title: string;
-  thumbnail: string;
-  platform: string;
-}
 
 const useGames = () => {
   const [games, setGames] = useState<Game[]>([]);

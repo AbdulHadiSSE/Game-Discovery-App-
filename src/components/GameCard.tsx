@@ -1,4 +1,4 @@
-import { Game } from "@/hooks/useGames";
+import type { Game } from "@/entities/Game";
 import { Card, Heading, Image } from "@chakra-ui/react";
 import PlatformIconList from "./PlatformIconList";
 
