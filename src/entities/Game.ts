@@ -1,6 +1,7 @@
 export interface Game {
   id: number;
-  title: string;
-  thumbnail: string;
+  name: string;
+  background_image: string;
   platform: string;
+  metacritic: number | null;
 }

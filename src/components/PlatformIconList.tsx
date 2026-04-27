@@ -1,52 +1,45 @@
-import { HStack, Icon, Text } from "@chakra-ui/react";
+import { HStack, Icon } from "@chakra-ui/react";
 import { IconType } from "react-icons";
-import { FaGamepad, FaWindows } from "react-icons/fa";
-import { BsBrowserChrome } from "react-icons/bs";
-import { FaPlaystation, FaXbox } from "react-icons/fa";
-import { SiMacos, SiLinux } from "react-icons/si";
-
-const platformIconMap: Record<string, IconType> = {
-  "PC (Windows)": FaWindows,
-  "Web Browser": BsBrowserChrome,
-  PC: FaWindows,
-  Windows: FaWindows,
-  Browser: BsBrowserChrome,
-  Web: BsBrowserChrome,
-  PlayStation: FaPlaystation,
-  PS4: FaPlaystation,
-  PS5: FaPlaystation,
-  Xbox: FaXbox,
-  "Xbox One": FaXbox,
-  "Xbox Series X|S": FaXbox,
-  "Nintendo Switch": FaGamepad,
-  Switch: FaGamepad,
-  macOS: SiMacos,
-  Mac: SiMacos,
-  Linux: SiLinux,
-};
+import {
+  FaWindows,
+  FaPlaystation,
+  FaXbox,
+  FaLinux,
+  FaApple,
+  FaAndroid,
+  FaGamepad,
+} from "react-icons/fa";
+import { MdPhoneIphone } from "react-icons/md";
+import { BsGlobe } from "react-icons/bs";
 
 interface Props {
   platform: string;
 }
 
 const PlatformIconList = ({ platform }: Props) => {
+  const iconMap: { [key: string]: IconType } = {
+    PC: FaWindows,
+    PS4: FaPlaystation,
+    PS5: FaPlaystation,
+    "Xbox One": FaXbox,
+    "Series X": FaXbox,
+    Switch: FaGamepad,
+    Mac: FaApple,
+    Linux: FaLinux,
+    Android: FaAndroid,
+    iOS: MdPhoneIphone,
+    Web: BsGlobe,
+  };
+
   const names = platform.split(",").map((p) => p.trim());
 
   return (
     <HStack marginY={1}>
-      {names.map((name) => {
-        const IconComponent = platformIconMap[name];
-
-        return IconComponent ? (
-          <Icon key={name} color="gray.500">
-            <IconComponent />
-          </Icon>
-        ) : (
-          <Text key={name} fontSize="xs" color="gray.500">
-            {name}
-          </Text>
-        );
-      })}
+      {names.map((name) =>
+        iconMap[name] ? (
+          <Icon key={name} as={iconMap[name]} color="gray.500" />
+        ) : null,
+      )}
     </HStack>
   );
 };

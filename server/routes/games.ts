@@ -9,13 +9,16 @@ type IgdbGame = {
   name: string;
   cover?: IgdbCover | null;
   platforms?: IgdbPlatform[] | null;
+  rating?: number | null;
+  aggregated_rating?: number | null;
 };
 
 type ApiGame = {
   id: number;
-  title: string;
-  thumbnail: string | null;
+  name: string;
+  background_image: string;
   platform: string;
+  metacritic: number | null;
 };
 
 export async function getGames(req: Request, res: Response) {
@@ -24,7 +27,7 @@ export async function getGames(req: Request, res: Response) {
     typeof limitRaw === "string" ? Math.min(50, Math.max(1, Number(limitRaw))) : 20;
 
   const query = `
-fields id, name, cover.url, platforms.abbreviation;
+fields id, name, cover.url, platforms.abbreviation, rating, aggregated_rating;
 where rating_count >= 100;
 sort rating desc;
 limit ${Number.isFinite(limit) ? limit : 20};
@@ -36,12 +39,18 @@ limit ${Number.isFinite(limit) ? limit : 20};
     console.log("[DEBUG] Raw IGDB response:", JSON.stringify(igdbGames, null, 2));
     const games: ApiGame[] = igdbGames.map((g) => ({
       id: g.id,
-      title: g.name,
-      thumbnail: normalizeIgdbImageUrl(g.cover?.url?.replace("t_thumb", "t_cover_big") ?? null),
+      name: g.name,
+      background_image:
+        normalizeIgdbImageUrl(g.cover?.url?.replace("t_thumb", "t_cover_big") ?? null) ??
+        "https://placehold.co/600x400?text=No+Image",
       platform: (g.platforms ?? [])
         .map((p) => p.abbreviation)
         .filter((x): x is string => Boolean(x))
         .join(", "),
+      metacritic:
+        (g.aggregated_rating ?? g.rating ?? null) === null
+          ? null
+          : Math.round(Number(g.aggregated_rating ?? g.rating)),
     }));
 
     res.json(games);
