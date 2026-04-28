@@ -39,23 +39,30 @@ Vite proxies `/api/*` to `http://localhost:3001` in dev (configured in `vite.con
 
 **API layer (`server/`):**
 - `server/index.ts` — Express app, mounts routes at `/api/games` and `/api/health`
-- `server/igdb.ts` — Twitch OAuth token cache + `igdbRequest()` helper for IGDB API calls
-- `server/routes/games.ts` — fetches top-rated games from IGDB (filtered to `rating_count >= 100`), normalizes to `{ id, title, thumbnail, platform }`. Cover URLs have `t_thumb` replaced with `t_cover_big` for higher-resolution images.
+- `server/igdb.ts` — Twitch OAuth token cache + `igdbRequest(endpoint, query)` helper; `endpoint` is typed as `"games" | "genres" | "platforms"`. Also exports `normalizeIgdbImageUrl()` which adds the `https:` scheme to protocol-relative IGDB URLs.
+- `server/routes/games.ts` — fetches top-rated games from IGDB (filtered to `rating_count >= 100`, sorted by rating desc). Accepts optional `?limit=N` query param (1–50, default 20). Normalizes each game to `{ id, name, background_image, platform, metacritic }`. Cover URLs have `t_thumb` replaced with `t_cover_big`. `platform` is a comma-separated string of platform abbreviations (e.g. `"PC, PS5, Xbox One"`). `metacritic` is derived from `aggregated_rating ?? rating`, rounded, or `null`.
 
 **Frontend structure:**
-- `src/entities/Game.ts` — `Game` interface (`id`, `title`, `thumbnail`, `platform`)
+- `src/entities/Game.ts` — `Game` interface: `{ id: number, name: string, background_image: string, platform: string, metacritic: number | null }`
 - `src/components/` — UI components; `ui/` sub-folder contains Chakra/theme wiring (provider, color-mode, toaster, tooltip)
 - `src/hooks/` — custom data-fetching hooks; all use `AbortController` for cleanup on unmount
 - `src/services/api-client.ts` — Axios instance with `baseURL: "/api"`
 
 **Component hierarchy:**
 ```
-App (CSS Grid: nav / aside / main)
+App (CSS Grid: nav / aside[placeholder] / main)
 ├── NavBar         (logo + dark/light toggle)
 └── GamesGrid      (responsive SimpleGrid)
-    └── GameCard   (thumbnail, title, PlatformIconList)
-        └── PlatformIconList  (maps platform strings → react-icons)
+    └── GameCard   (thumbnail, title, CriticScore, PlatformIconList)
+        ├── CriticScore      (Chakra Badge; green ≥75, yellow ≥60, red otherwise; hidden if null)
+        └── PlatformIconList (splits platform string on "," → maps each abbreviation → react-icon)
 ```
+
+The `aside` grid area currently renders a placeholder string — no sidebar component exists yet.
+
+**`CriticScore` color logic:** `score >= 75` → green, `score >= 60` → yellow, otherwise red.
+
+**`PlatformIconList` icon map:** `PC` → FaWindows, `PS4`/`PS5` → FaPlaystation, `Xbox One`/`Series X` → FaXbox, `Switch` → FaGamepad, `Mac` → FaApple, `Linux` → FaLinux, `Android` → FaAndroid, `iOS` → MdPhoneIphone, `Web` → BsGlobe. Unknown abbreviations are silently skipped.
 
 **Theme:** `ColorModeButton` in NavBar toggles dark/light via next-themes; the provider wraps the whole app in `src/components/ui/provider.tsx`.
 
