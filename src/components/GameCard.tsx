@@ -9,8 +9,8 @@ interface Props {
 
 const GameCard = ({ game }: Props) => {
   return (
-    <Card.Root borderRadius={10} overflow="hidden">
-      <Image src={game.background_image} />
+    <Card.Root width="300px" borderRadius={10} overflow="hidden">
+      <Image src={game.background_image} height="200px" objectFit="cover" />
       <Card.Body>
         <HStack justifyContent="space-between" alignItems="flex-start">
           <Heading fontSize="2xl">{game.name}</Heading>
