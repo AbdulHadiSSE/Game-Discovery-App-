@@ -2,6 +2,7 @@ import { SimpleGrid } from "@chakra-ui/react";
 import useGames from "../hooks/useGames";
 import GameCard from "./GameCard";
 import GameCardSkeleton from "./GameCardSkeleton";
+import GameCardContainer from "./GameCardContainer";
 
 const GamesGrid = () => {
   const { games, error, isLoading } = useGames();
@@ -10,10 +11,19 @@ const GamesGrid = () => {
   return (
     <>
       {error && <p>{error}</p>}
+
       <SimpleGrid columns={{ sm: 1, md: 2, lg: 3 }} padding={10} gap={10}>
         {isLoading
-          ? skeleton.map((s) => <GameCardSkeleton key={s} />)
-          : games.map((game) => <GameCard key={game.id} game={game} />)}
+          ? skeleton.map((s) => (
+              <GameCardContainer>
+                <GameCardSkeleton key={s} />
+              </GameCardContainer>
+            ))
+          : games.map((game) => (
+              <GameCardContainer>
+                <GameCard key={game.id} game={game} />
+              </GameCardContainer>
+            ))}
       </SimpleGrid>
     </>
   );
