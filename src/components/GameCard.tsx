@@ -9,11 +9,13 @@ interface Props {
 
 const GameCard = ({ game }: Props) => {
   return (
-    <Card.Root>
-      <Image src={game.background_image} height="200px" objectFit="cover" />
+    <Card.Root height="100%">
+      <Image src={game.background_image} w="100%" h="200px" objectFit="cover" />
       <Card.Body>
         <HStack justifyContent="space-between" alignItems="flex-start">
-          <Heading fontSize="2xl">{game.name}</Heading>
+          <Heading fontSize="2xl" noOfLines={2}>
+            {game.name}
+          </Heading>
           <CriticScore score={game.metacritic} />
         </HStack>
         <PlatformIconList platform={game.platform} />

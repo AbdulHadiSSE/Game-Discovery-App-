@@ -12,7 +12,12 @@ const GamesGrid = () => {
     <>
       {error && <p>{error}</p>}
 
-      <SimpleGrid columns={{ sm: 1, md: 2, lg: 3 }} padding={10} gap={10}>
+      <SimpleGrid
+        columns={{ sm: 1, md: 2, lg: 3 }}
+        padding={10}
+        gap={10}
+        alignItems="stretch"
+      >
         {isLoading
           ? skeleton.map((s) => (
               <GameCardContainer>

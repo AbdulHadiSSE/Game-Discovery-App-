@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch index.ts"
+    "dev": "set NODE_OPTIONS=--max-old-space-size=4096&& tsx watch index.ts"
   },
   "dependencies": {
     "dotenv": "^17.2.2",

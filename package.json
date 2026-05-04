@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "set NODE_OPTIONS=--max-old-space-size=4096&& vite",
     "dev:full": "concurrently -k -n web,api -c cyan,magenta \"npm run dev\" \"npm --prefix server run dev\"",
     "build": "tsc && vite build",
     "preview": "vite preview"
