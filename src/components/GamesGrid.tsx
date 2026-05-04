@@ -5,7 +5,7 @@ import GameCardSkeleton from "./GameCardSkeleton";
 import GameCardContainer from "./GameCardContainer";
 
 const GamesGrid = () => {
-  const { games, error, isLoading } = useGames();
+  const { data, error, isLoading } = useGames();
   const skeleton = [1, 2, 3, 4, 5, 6];
 
   return (
@@ -19,16 +19,18 @@ const GamesGrid = () => {
         alignItems="stretch"
       >
         {isLoading
-          ? skeleton.map((s) => (
+          ? skeleton.map((s) => {
+            return (
               <GameCardContainer>
                 <GameCardSkeleton key={s} />
               </GameCardContainer>
-            ))
-          : games.map((game) => (
-              <GameCardContainer>
-                <GameCard key={game.id} game={game} />
-              </GameCardContainer>
-            ))}
+            );
+          })
+          : data.map((game) => (
+            <GameCardContainer>
+              <GameCard key={game.id} game={game} />
+            </GameCardContainer>
+          ))}
       </SimpleGrid>
     </>
   );
