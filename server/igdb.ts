@@ -58,6 +58,7 @@ export async function igdbRequest<TResponse>(
 
   if (!res.ok) {
     const text = await res.text().catch(() => "");
+    console.error(`[DEBUG] IGDB request failed: ${res.status} ${text} (Endpoint: ${endpoint})`);
     throw new Error(`IGDB request failed: ${res.status} ${text}`);
   }
 

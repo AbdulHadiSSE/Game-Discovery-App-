@@ -10,10 +10,16 @@ interface Props {
 const GameCard = ({ game }: Props) => {
   return (
     <Card.Root height="100%">
-      <Image src={game.background_image} w="100%" h="200px" objectFit="cover" />
+      <Image
+        src={game.background_image}
+        w="100%"
+        maxH="200px"
+        objectFit="contain"
+        bg="blackAlpha.300"
+      />
       <Card.Body>
         <HStack justifyContent="space-between" alignItems="flex-start">
-          <Heading fontSize="2xl" noOfLines={2}>
+          <Heading fontSize="2xl" lineClamp={2}>
             {game.name}
           </Heading>
           <CriticScore score={game.metacritic} />

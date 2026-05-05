@@ -30,15 +30,17 @@ The project has two separate Node packages: root (`game-hub`) for the frontend a
 ```
 GamesGrid (component)
   └─> useGames (hook)           src/hooks/useGames.ts
-      └─> apiClient (Axios)     src/services/api-client.ts  →  /api/* (proxied)
-          └─> Express server    server/index.ts
-              └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
+      └─> useData<Game>         src/hooks/useData.ts
+          └─> apiClient (Axios) src/services/api-client.ts  →  /api/* (proxied)
+              └─> Express server    server/index.ts
+                  └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
 
 GenreList (component)
   └─> useGenres (hook)          src/hooks/useGenres.ts
-      └─> apiClient (Axios)     src/services/api-client.ts  →  /api/genres (proxied)
-          └─> Express server    server/index.ts
-              └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
+      └─> useData<Genre>        src/hooks/useData.ts
+          └─> apiClient (Axios) src/services/api-client.ts  →  /api/genres (proxied)
+              └─> Express server    server/index.ts
+                  └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
 ```
 
 Vite proxies `/api/*` to `http://localhost:3003` in dev (configured in `vite.config.ts`).
@@ -47,30 +49,34 @@ Vite proxies `/api/*` to `http://localhost:3003` in dev (configured in `vite.con
 - `server/index.ts` — Express app, mounts routes at `/api/games`, `/api/genres`, and `/api/health`
 - `server/igdb.ts` — Twitch OAuth token cache + `igdbRequest(endpoint, query)` helper; `endpoint` is typed as `"games" | "genres" | "platforms"`. Also exports `normalizeIgdbImageUrl()` which adds the `https:` scheme to protocol-relative IGDB URLs.
 - `server/routes/games.ts` — fetches top-rated games from IGDB (filtered to `rating_count >= 100`, sorted by rating desc). Accepts optional `?limit=N` query param (1–50, default 20). Normalizes each game to `{ id, name, background_image, platform, metacritic }`. Cover URLs have `t_thumb` replaced with `t_cover_big`. `platform` is a comma-separated string of platform abbreviations (e.g. `"PC, PS5, Xbox One"`). `metacritic` is derived from `aggregated_rating ?? rating`, rounded, or `null`. Falls back to a `placehold.co` image when cover is missing.
-- `server/routes/genres.ts` — fetches all genres from IGDB (`fields id, name; sort name asc; limit 50;`). Returns `{ id: number, name: string }[]` directly; no normalization needed.
+- `server/routes/genres.ts` — fetches all genres from IGDB, then for each genre finds the highest-rated game cover to use as `image_background`. Uses a `mapWithConcurrency` helper (concurrency 6) and a 24-hour in-memory `genreImageCache` (keyed by genre ID). Falls back to a `placehold.co` image when no cover is found. Returns `{ id: number, name: string, image_background: string }[]`.
 
 **Frontend structure:**
 - `src/entities/Game.ts` — `Game` interface: `{ id: number, name: string, background_image: string, platform: string, metacritic: number | null }`
+- `src/entities/Genre.ts` — `Genre` interface: `{ id: number, name: string, image_background: string }`
 - `src/components/` — UI components; `ui/` sub-folder contains Chakra/theme wiring (provider, color-mode, toaster, tooltip)
-- `src/hooks/` — custom data-fetching hooks; all use `AbortController` for cleanup on unmount
-  - `useGames` — returns `{ games, error, isLoading }`; fetches from `/api/games`
-  - `useGenres` — returns `{ genres, error, isLoading }`; fetches from `/api/genres`; the `genre` type (`{ id: number, name: string }`) is defined inline inside the hook file (not a separate entity)
+- `src/hooks/` — custom data-fetching hooks
+  - `useData<T>(endpoint)` — **generic base hook**; takes an API endpoint string, fetches `T[]` via Axios with `AbortController` cleanup, returns `{ data, error, isLoading }`
+  - `useGames` — one-liner: `useData<Game>("/games")`; returns `{ data, error, isLoading }`
+  - `useGenres` — one-liner: `useData<Genre>("/genres")`; returns `{ data, error, isLoading }`
 - `src/services/api-client.ts` — Axios instance with `baseURL: "/api"`
+
+**Hook return shape:** All hooks return `{ data, error, isLoading }` — NOT named fields like `games` or `genres`. Components destructure `data` directly.
 
 **Component hierarchy:**
 ```
 App (CSS Grid: nav / aside / main)
 ├── NavBar         (logo + dark/light toggle)
-├── GenreList      (aside; plain <ul> of genre names fetched via useGenres)
-└── GamesGrid      (SimpleGrid; ternary renders skeletons while loading, then GameCards)
+├── GenreList      (aside; VStack with "Genres" heading, Spinner while loading, then a list of HStack rows each with a 32px thumbnail + genre name and hover bg; uses { data } from useGenres)
+└── GamesGrid      (SimpleGrid; ternary renders skeletons while loading, then GameCards; uses { data } from useGames)
     └── GameCardContainer  (fixed 300px width, border-radius 10, overflow hidden; wraps both below)
         ├── GameCardSkeleton  (loading placeholder; matches GameCard dimensions)
-        └── GameCard   (Image height=200px objectFit=cover, title, CriticScore, PlatformIconList)
+        └── GameCard   (Image maxH=200px objectFit=contain bg=blackAlpha.300, title, CriticScore, PlatformIconList)
             ├── CriticScore      (Chakra Badge; green >=75, yellow >=60, red otherwise; hidden if null/undefined)
             └── PlatformIconList (splits platform string on "," → maps each abbreviation → react-icon)
 ```
 
-The `aside` grid area is hidden on mobile (`display={{ base: "none", lg: "block" }}`). `GenreList` is now rendered there — currently a bare `<ul>` with no styling, intended as a future filtering sidebar.
+The `aside` grid area is hidden on mobile (`display={{ base: "none", lg: "block" }}`). `GenreList` is rendered there and is intended as a future filtering sidebar (clicking a genre is not yet wired up).
 
 **`CriticScore` color logic:** `score >= 75` → green, `score >= 60` → yellow, otherwise red.
 
