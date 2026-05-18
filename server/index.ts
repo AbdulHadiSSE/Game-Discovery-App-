@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 import express from "express";
 import { getGames } from "./routes/games.js";
 import { getGenres } from "./routes/genres.js";
+import { getPlatforms } from "./routes/platforms.js";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -17,6 +18,7 @@ const app = express();
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.get("/api/games", getGames);
 app.get("/api/genres", getGenres);
+app.get("/api/platforms", getPlatforms);
 
 const port = Number(process.env.PORT ?? 3003);
 app.listen(port, () => {
