@@ -14,12 +14,11 @@ const GameCard = ({ game }: Props) => {
         src={game.background_image}
         w="100%"
         maxH="200px"
-        objectFit="contain"
-        bg="blackAlpha.300"
+        objectFit="cover"
       />
       <Card.Body>
         <HStack justifyContent="space-between" alignItems="flex-start">
-          <Heading fontSize="2xl" lineClamp={2}>
+          <Heading fontSize="md" lineClamp={2}>
             {game.name}
           </Heading>
           <CriticScore score={game.metacritic} />

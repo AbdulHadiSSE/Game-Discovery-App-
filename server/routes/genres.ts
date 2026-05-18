@@ -62,13 +62,22 @@ limit 1;
   return normalized;
 }
 
+// Popular IGDB genre IDs ordered by relevance (matches RAWG-style genre list)
+const POPULAR_GENRE_IDS = [30, 29, 12, 15, 5, 13, 9, 8, 10, 14, 4, 31, 7, 11];
+
 export async function getGenres(_req: Request, res: Response) {
-  const query = "fields id, name; sort name asc; limit 50;";
+  const query = `fields id, name; where id = (${POPULAR_GENRE_IDS.join(",")}); limit 20;`;
 
   try {
     const genres = await igdbRequest<IgdbGenre[]>("genres", query);
+
+    const genreMap = new Map(genres.map((g) => [g.id, g]));
+    const sortedGenres = POPULAR_GENRE_IDS.map((id) => genreMap.get(id)).filter(
+      (g): g is IgdbGenre => Boolean(g)
+    );
+
     const apiGenres: ApiGenre[] = await mapWithConcurrency(
-      genres,
+      sortedGenres,
       6,
       async (g): Promise<ApiGenre> => {
         const image =

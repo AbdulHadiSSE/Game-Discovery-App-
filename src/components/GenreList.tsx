@@ -1,50 +1,46 @@
+import type { Genre } from "@/entities/Genre";
 import useGenres from "@/hooks/useGenres";
-import { Box, HStack, Heading, Image, Spinner, Text, VStack } from "@chakra-ui/react";
+import { Button, HStack, Image, List, Spinner } from "@chakra-ui/react";
 
-const GenreList = () => {
-  const { data, error, isLoading } = useGenres();
+interface Props {
+  selectedGenre: Genre | null;
+  onSelectGenre: (genre: Genre) => void;
+}
+
+const GenreList = ({ selectedGenre, onSelectGenre }: Props) => {
+  const { data, isLoading } = useGenres();
+
+  if (isLoading) return <Spinner />;
 
   return (
-    <VStack align="stretch" gap={3}>
-      <Heading fontSize="lg">Genres</Heading>
-
-      {isLoading ? (
-        <HStack>
-          <Spinner />
-          <Text>Loading genres...</Text>
-        </HStack>
-      ) : error ? (
-        <Text color="red.400" fontSize="sm">
-          {error}
-        </Text>
-      ) : (
-        <VStack as="ul" align="stretch" gap={1} listStyleType="none" m={0} p={0}>
-          {data.map((genre) => (
-            <Box as="li" key={genre.id}>
-              <HStack
-                w="100%"
-                gap={3}
-                px={2}
-                py={2}
-                borderRadius="md"
-                _hover={{ bg: "whiteAlpha.100" }}
-              >
-                <Image
-                  src={genre.image_background}
-                  boxSize="32px"
-                  borderRadius={8}
-                  objectFit="cover"
-                  flexShrink={0}
-                />
-                <Text fontSize="md" lineClamp={2}>
-                  {genre.name}
-                </Text>
-              </HStack>
-            </Box>
-          ))}
-        </VStack>
-      )}
-    </VStack>
+    <List.Root listStyleType="none">
+      {data.map((genre) => (
+        <List.Item key={genre.id} paddingY="5px">
+          <HStack width="100%" overflow="hidden">
+            <Image
+              boxSize="32px"
+              borderRadius={8}
+              flexShrink={0}
+              src={genre.image_background}
+            />
+            <Button
+              onClick={() => onSelectGenre(genre)}
+              fontSize="sm"
+              variant="plain"
+              whiteSpace="nowrap"
+              overflow="hidden"
+              textOverflow="ellipsis"
+              flex={1}
+              justifyContent="flex-start"
+              fontWeight={selectedGenre?.id === genre.id ? "bold" : "normal"}
+              _hover={{ textDecoration: "underline" }}
+            >
+              {genre.name}
+            </Button>
+          </HStack>
+        </List.Item>
+      ))}
+    </List.Root>
   );
 };
 

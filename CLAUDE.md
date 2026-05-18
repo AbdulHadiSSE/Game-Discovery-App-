@@ -20,84 +20,69 @@ npm --prefix server run dev
 
 No test suite is configured.
 
+> **PowerShell:** `&&` is not a valid separator in all PS environments — use the npm scripts above, or `;` to chain commands.
+
 ## Architecture
 
 **Stack:** React 18 + TypeScript + Vite (frontend), Express 5 + TypeScript + tsx (backend), Chakra UI v3, Axios, next-themes.
 
-The project has two separate Node packages: root (`game-hub`) for the frontend and `server/` for the API backend.
+Two separate Node packages: root (`game-hub`) for the frontend, `server/` for the backend.
 
 **Data flow:**
 ```
-GamesGrid (component)
-  └─> useGames (hook)           src/hooks/useGames.ts
-      └─> useData<Game>         src/hooks/useData.ts
-          └─> apiClient (Axios) src/services/api-client.ts  →  /api/* (proxied)
-              └─> Express server    server/index.ts
-                  └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
+GamesGrid → useGames → useData<Game> → apiClient (/api/games, proxied)
+                                           → Express → igdbRequest → IGDB API (Twitch OAuth)
 
-GenreList (component)
-  └─> useGenres (hook)          src/hooks/useGenres.ts
-      └─> useData<Genre>        src/hooks/useData.ts
-          └─> apiClient (Axios) src/services/api-client.ts  →  /api/genres (proxied)
-              └─> Express server    server/index.ts
-                  └─> igdbRequest   server/igdb.ts  →  IGDB API (Twitch OAuth)
+GenreList → useGenres → useData<Genre> → apiClient (/api/genres, proxied)
+                                           → Express → igdbRequest → IGDB API (Twitch OAuth)
 ```
 
-Vite proxies `/api/*` to `http://localhost:3003` in dev (configured in `vite.config.ts`).
+Vite proxies `/api/*` → `http://localhost:3003` in dev (`vite.config.ts`).
 
-**API layer (`server/`):**
-- `server/index.ts` — Express app, mounts routes at `/api/games`, `/api/genres`, and `/api/health`
-- `server/igdb.ts` — Twitch OAuth token cache + `igdbRequest(endpoint, query)` helper; `endpoint` is typed as `"games" | "genres" | "platforms"`. Also exports `normalizeIgdbImageUrl()` which adds the `https:` scheme to protocol-relative IGDB URLs.
-- `server/routes/games.ts` — fetches top-rated games from IGDB (filtered to `rating_count >= 100`, sorted by rating desc). Accepts optional `?limit=N` query param (1–50, default 20). Normalizes each game to `{ id, name, background_image, platform, metacritic }`. Cover URLs have `t_thumb` replaced with `t_cover_big`. `platform` is a comma-separated string of platform abbreviations (e.g. `"PC, PS5, Xbox One"`). `metacritic` is derived from `aggregated_rating ?? rating`, rounded, or `null`. Falls back to a `placehold.co` image when cover is missing.
-- `server/routes/genres.ts` — fetches all genres from IGDB, then for each genre finds the highest-rated game cover to use as `image_background`. Uses a `mapWithConcurrency` helper (concurrency 6) and a 24-hour in-memory `genreImageCache` (keyed by genre ID). Falls back to a `placehold.co` image when no cover is found. Returns `{ id: number, name: string, image_background: string }[]`.
+**Backend (`server/`):**
+- `index.ts` — Express app; mounts `/api/games`, `/api/genres`, `/api/health`
+- `igdb.ts` — Twitch OAuth token cache + typed `igdbRequest(endpoint, query)` helper; exports `normalizeIgdbImageUrl()` (adds `https:` to protocol-relative URLs)
+- `routes/games.ts` — top-rated games (`rating_count >= 100`, sorted by rating desc); optional `?limit=N` (1–50, default 20); normalizes to `{ id, name, background_image, platform, metacritic }`; `platform` is a comma-separated abbreviation string (e.g. `"PC, PS5, Xbox One"`); `metacritic` = `aggregated_rating ?? rating` rounded, or `null`
+- `routes/genres.ts` — all genres; uses `mapWithConcurrency` (concurrency 6) to find each genre's best-rated game cover; 24-hour in-memory `genreImageCache`; returns `{ id, name, image_background }[]`
 
-**Frontend structure:**
-- `src/entities/Game.ts` — `Game` interface: `{ id: number, name: string, background_image: string, platform: string, metacritic: number | null }`
-- `src/entities/Genre.ts` — `Genre` interface: `{ id: number, name: string, image_background: string }`
-- `src/components/` — UI components; `ui/` sub-folder contains Chakra/theme wiring (provider, color-mode, toaster, tooltip)
-- `src/hooks/` — custom data-fetching hooks
-  - `useData<T>(endpoint)` — **generic base hook**; takes an API endpoint string, fetches `T[]` via Axios with `AbortController` cleanup, returns `{ data, error, isLoading }`
-  - `useGames` — one-liner: `useData<Game>("/games")`; returns `{ data, error, isLoading }`
-  - `useGenres` — one-liner: `useData<Genre>("/genres")`; returns `{ data, error, isLoading }`
-- `src/services/api-client.ts` — Axios instance with `baseURL: "/api"`
+**Frontend (`src/`):**
+- `entities/` — `Game` and `Genre` TypeScript interfaces
+- `services/api-client.ts` — Axios instance with `baseURL: "/api"`
+- `hooks/useData<T>(endpoint)` — generic base hook; fetches `T[]` with `AbortController` cleanup; returns `{ data, error, isLoading }`
+- `hooks/useGames` / `hooks/useGenres` — thin wrappers over `useData`; all three return `{ data, error, isLoading }` — NOT named fields
+- `components/ui/` — Chakra provider, color-mode, toaster, tooltip wiring
 
-**Hook return shape:** All hooks return `{ data, error, isLoading }` — NOT named fields like `games` or `genres`. Components destructure `data` directly.
-
-**Component hierarchy:**
+**Component tree:**
 ```
 App (CSS Grid: nav / aside / main)
-├── NavBar         (logo + dark/light toggle)
-├── GenreList      (aside; VStack with "Genres" heading, Spinner while loading, then a list of HStack rows each with a 32px thumbnail + genre name and hover bg; uses { data } from useGenres)
-└── GamesGrid      (SimpleGrid; ternary renders skeletons while loading, then GameCards; uses { data } from useGames)
-    └── GameCardContainer  (fixed 300px width, border-radius 10, overflow hidden; wraps both below)
-        ├── GameCardSkeleton  (loading placeholder; matches GameCard dimensions)
-        └── GameCard   (Image maxH=200px objectFit=contain bg=blackAlpha.300, title, CriticScore, PlatformIconList)
-            ├── CriticScore      (Chakra Badge; green >=75, yellow >=60, red otherwise; hidden if null/undefined)
-            └── PlatformIconList (splits platform string on "," → maps each abbreviation → react-icon)
+├── NavBar          (logo + dark/light toggle via next-themes)
+├── GenreList       (aside; genre thumbnail list; filtering not yet wired up)
+└── GamesGrid       (SimpleGrid; skeletons while loading, then GameCards)
+    └── GameCardContainer
+        ├── GameCardSkeleton
+        └── GameCard  (cover image, title, CriticScore, PlatformIconList)
 ```
 
-The `aside` grid area is hidden on mobile (`display={{ base: "none", lg: "block" }}`). `GenreList` is rendered there and is intended as a future filtering sidebar (clicking a genre is not yet wired up).
+The `aside` is hidden on mobile (`display={{ base: "none", lg: "block" }}`).
 
-**`CriticScore` color logic:** `score >= 75` → green, `score >= 60` → yellow, otherwise red.
-
-**`PlatformIconList` icon map:** `PC` → FaWindows, `PS4`/`PS5` → FaPlaystation, `Xbox One`/`Series X` → FaXbox, `Switch` → FaGamepad, `Mac` → FaApple, `Linux` → FaLinux, `Android` → FaAndroid, `iOS` → MdPhoneIphone, `Web` → BsGlobe. Unknown abbreviations are silently skipped.
-
-**Chakra UI v3:** Always use the compound component API (`Card.Root`, `Card.Body`, etc.). The v2 named exports (`CardBody`, etc.) do not exist in v3.
-
-**Theme:** `ColorModeButton` in NavBar toggles dark/light via next-themes; the provider wraps the whole app in `src/components/ui/provider.tsx`.
-
-**Path alias:** `@` resolves to `./src/` (configured in both `vite.config.ts` and `tsconfig.json`).
+**Key details:**
+- **Chakra UI v3:** always use compound API (`Card.Root`, `Card.Body`, etc.) — v2 named exports don't exist
+- **CriticScore:** green ≥ 75, yellow ≥ 60, red otherwise; hidden when `null`/`undefined`
+- **Path alias:** `@` → `./src/` (both `vite.config.ts` and `tsconfig.json`)
 
 ## Environment
 
-**Frontend** — no `.env` file needed (Axios hits the local proxy).
+Frontend needs no `.env` (proxied through Vite).
 
-**Backend** — create `server/.env` with:
+Backend — create `server/.env` (see `server/.env.example`):
 ```
 TWITCH_CLIENT_ID=<your_twitch_app_client_id>
 TWITCH_CLIENT_SECRET=<your_twitch_app_client_secret>
 ```
 
-A `server/.env.example` template is checked in as a reference. Obtain credentials from the [Twitch Developer Console](https://dev.twitch.tv/console). The server fetches a client-credentials OAuth token automatically and caches it in memory until near expiry.
+Credentials from [Twitch Developer Console](https://dev.twitch.tv/console). `DOTENV_CONFIG_PATH` overrides the `.env` location (useful in Docker/CI).
 
-The `DOTENV_CONFIG_PATH` env var overrides where `dotenv` looks for the `.env` file (useful for Docker / CI).
+## Debugging
+
+- **Backend up:** `GET /api/health` → `{ ok: true }`
+- **500 on `/api/genres`:** almost always missing/invalid Twitch credentials in `server/.env`

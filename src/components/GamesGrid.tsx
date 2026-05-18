@@ -1,36 +1,37 @@
-import { SimpleGrid } from "@chakra-ui/react";
+import type { Genre } from "@/entities/Genre";
+import { SimpleGrid, Text } from "@chakra-ui/react";
 import useGames from "../hooks/useGames";
 import GameCard from "./GameCard";
 import GameCardSkeleton from "./GameCardSkeleton";
 import GameCardContainer from "./GameCardContainer";
 
-const GamesGrid = () => {
-  const { data, error, isLoading } = useGames();
-  const skeleton = [1, 2, 3, 4, 5, 6];
+interface Props {
+  selectedGenre: Genre | null;
+}
+
+const GamesGrid = ({ selectedGenre }: Props) => {
+  const { data, error, isLoading } = useGames(selectedGenre);
+  const skeletons = [1, 2, 3, 4, 5, 6];
 
   return (
     <>
-      {error && <p>{error}</p>}
-
+      {error && <Text>{error}</Text>}
       <SimpleGrid
-        columns={{ sm: 1, md: 2, lg: 3 }}
-        padding={10}
-        gap={10}
-        alignItems="stretch"
+        columns={{ base: 1, md: 2, lg: 3 }}
+        padding="10px"
+        gap={6}
       >
-        {isLoading
-          ? skeleton.map((s) => {
-            return (
-              <GameCardContainer>
-                <GameCardSkeleton key={s} />
-              </GameCardContainer>
-            );
-          })
-          : data.map((game) => (
-            <GameCardContainer>
-              <GameCard key={game.id} game={game} />
+        {isLoading &&
+          skeletons.map((skeleton) => (
+            <GameCardContainer key={skeleton}>
+              <GameCardSkeleton />
             </GameCardContainer>
           ))}
+        {data.map((game) => (
+          <GameCardContainer key={game.id}>
+            <GameCard game={game} />
+          </GameCardContainer>
+        ))}
       </SimpleGrid>
     </>
   );

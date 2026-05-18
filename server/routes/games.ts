@@ -3,11 +3,13 @@ import { igdbRequest, normalizeIgdbImageUrl } from "../igdb.js";
 
 type IgdbPlatform = { abbreviation?: string | null };
 type IgdbCover = { url?: string | null };
+type IgdbScreenshot = { url?: string | null };
 
 type IgdbGame = {
   id: number;
   name: string;
   cover?: IgdbCover | null;
+  screenshots?: IgdbScreenshot[] | null;
   platforms?: IgdbPlatform[] | null;
   rating?: number | null;
   aggregated_rating?: number | null;
@@ -26,9 +28,19 @@ export async function getGames(req: Request, res: Response) {
   const limit =
     typeof limitRaw === "string" ? Math.min(50, Math.max(1, Number(limitRaw))) : 20;
 
+  const genreIdRaw = req.query.genreId;
+  const genreId =
+    typeof genreIdRaw === "string" && /^\d+$/.test(genreIdRaw)
+      ? Number(genreIdRaw)
+      : null;
+
+  const whereClause = genreId
+    ? `where rating_count >= 100 & genres = (${genreId});`
+    : `where rating_count >= 100;`;
+
   const query = `
-fields id, name, cover.url, platforms.abbreviation, rating, aggregated_rating;
-where rating_count >= 100;
+fields id, name, cover.url, screenshots.url, platforms.abbreviation, rating, aggregated_rating;
+${whereClause}
 sort rating desc;
 limit ${Number.isFinite(limit) ? limit : 20};
 `.trim();
@@ -41,6 +53,7 @@ limit ${Number.isFinite(limit) ? limit : 20};
       id: g.id,
       name: g.name,
       background_image:
+        normalizeIgdbImageUrl(g.screenshots?.[0]?.url?.replace("t_thumb", "t_screenshot_big") ?? null) ??
         normalizeIgdbImageUrl(g.cover?.url?.replace("t_thumb", "t_cover_big") ?? null) ??
         "https://placehold.co/600x400?text=No+Image",
       platform: (g.platforms ?? [])
