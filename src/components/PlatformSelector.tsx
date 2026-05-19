@@ -21,7 +21,7 @@ const PlatformSelector = ({ selectedPlatform, onSelectPlatform }: Props) => {
         </Button>
       </Menu.Trigger>
 
-      <Menu.Content>
+      <Menu.Content borderWidth="1px" borderColor="border">
         {data.map((platform) => (
           <Menu.Item
             onClick={() => onSelectPlatform(platform)}

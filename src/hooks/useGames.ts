@@ -9,6 +9,7 @@ const useGames = (gameQuery: GameQuery) =>
       params: {
         genreId: gameQuery.genre?.id,
         platforms: gameQuery.platform?.id,
+        ordering: gameQuery.sortOrder,
       },
     },
     [gameQuery],

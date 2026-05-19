@@ -40,6 +40,19 @@ export async function getGames(req: Request, res: Response) {
       ? Number(platformIdRaw)
       : null;
 
+  const orderingRaw = req.query.ordering;
+  const SORT_MAP: Record<string, string> = {
+    "-added":      "created_at desc",
+    "name":        "name asc",
+    "-release":    "first_release_date desc",
+    "-metacritic": "aggregated_rating desc",
+    "-rating":     "rating desc",
+  };
+  const sortField =
+    typeof orderingRaw === "string" && orderingRaw.trim() !== ""
+      ? (SORT_MAP[orderingRaw] ?? "rating desc")
+      : "rating desc";
+
   const filters = ["rating_count >= 100"];
   if (genreId) filters.push(`genres = (${genreId})`);
   if (platformId) filters.push(`platforms = (${platformId})`);
@@ -48,7 +61,7 @@ export async function getGames(req: Request, res: Response) {
   const query = `
 fields id, name, cover.url, screenshots.url, platforms.abbreviation, rating, aggregated_rating;
 ${whereClause}
-sort rating desc;
+sort ${sortField};
 limit ${Number.isFinite(limit) ? limit : 20};
 `.trim();
 
