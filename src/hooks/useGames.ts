@@ -2,15 +2,18 @@ import type { Game } from "@/entities/Game";
 import type { Genre } from "@/entities/Genre";
 import useData from "./useData";
 import { Platform } from "@/entities/Platform";
+import { GameQuery } from "@/App";
 
-const useGames = (
-  selectedGenre: Genre | null,
-  selectedPlatform: Platform | null,
-) =>
+const useGames = (gameQuery: GameQuery) =>
   useData<Game>(
     "/games?limit=50",
-    { params: { genreId: selectedGenre?.id, platforms: selectedPlatform?.id } },
-    [selectedGenre?.id, selectedPlatform?.id],
+    {
+      params: {
+        genras: gameQuery.genre?.id,
+        platforms: gameQuery.platform?.id,
+      },
+    },
+    [gameQuery],
   );
 
 export default useGames;
