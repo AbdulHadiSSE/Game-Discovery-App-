@@ -5,9 +5,13 @@ import GamesGrid from "./components/GamesGrid";
 import GenreList from "./components/GenreList";
 import type { Genre } from "./entities/Genre";
 import PlatformSelector from "./components/PlatformSelector";
+import { Platform } from "./entities/Platform";
 
 function App() {
   const [selectedGenre, setSelectedGenre] = useState<Genre | null>(null);
+  const [selectedPlatform, setSelectedPlatform] = useState<Platform | null>(
+    null,
+  );
 
   return (
     <Grid
@@ -21,11 +25,7 @@ function App() {
         <Navbar />
       </GridItem>
 
-      <GridItem
-        area="aside"
-        display={{ base: "none", lg: "block" }}
-        paddingX={5}
-      >
+      <GridItem area="aside" paddingX={5} hideBelow="lg">
         <GenreList
           selectedGenre={selectedGenre}
           onSelectGenre={setSelectedGenre}
@@ -33,8 +33,14 @@ function App() {
       </GridItem>
 
       <GridItem area="main">
-        <PlatformSelector />
-        <GamesGrid selectedGenre={selectedGenre} />
+        <PlatformSelector
+          selectedPlatform={selectedPlatform}
+          onSelectPlatform={(platform) => setSelectedPlatform(platform)}
+        />
+        <GamesGrid
+          selectedPlatform={selectedPlatform}
+          selectedGenre={selectedGenre}
+        />
       </GridItem>
     </Grid>
   );

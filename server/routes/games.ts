@@ -34,9 +34,16 @@ export async function getGames(req: Request, res: Response) {
       ? Number(genreIdRaw)
       : null;
 
-  const whereClause = genreId
-    ? `where rating_count >= 100 & genres = (${genreId});`
-    : `where rating_count >= 100;`;
+  const platformIdRaw = req.query.platforms;
+  const platformId =
+    typeof platformIdRaw === "string" && /^\d+$/.test(platformIdRaw)
+      ? Number(platformIdRaw)
+      : null;
+
+  const filters = ["rating_count >= 100"];
+  if (genreId) filters.push(`genres = (${genreId})`);
+  if (platformId) filters.push(`platforms = (${platformId})`);
+  const whereClause = `where ${filters.join(" & ")};`;
 
   const query = `
 fields id, name, cover.url, screenshots.url, platforms.abbreviation, rating, aggregated_rating;
