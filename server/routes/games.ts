@@ -40,6 +40,12 @@ export async function getGames(req: Request, res: Response) {
       ? Number(platformIdRaw)
       : null;
 
+  const searchRaw = req.query.search;
+  const searchText =
+    typeof searchRaw === "string" && searchRaw.trim() !== ""
+      ? searchRaw.trim()
+      : null;
+
   const orderingRaw = req.query.ordering;
   const SORT_MAP: Record<string, string> = {
     "-added":      "created_at desc",
@@ -53,17 +59,22 @@ export async function getGames(req: Request, res: Response) {
       ? (SORT_MAP[orderingRaw] ?? "rating desc")
       : "rating desc";
 
-  const filters = ["rating_count >= 100"];
+  const filters: string[] = [];
+  if (!searchText) filters.push("rating_count >= 100");
   if (genreId) filters.push(`genres = (${genreId})`);
   if (platformId) filters.push(`platforms = (${platformId})`);
-  const whereClause = `where ${filters.join(" & ")};`;
+  const whereClause = filters.length > 0 ? `where ${filters.join(" & ")};` : "";
 
-  const query = `
-fields id, name, cover.url, screenshots.url, platforms.abbreviation, rating, aggregated_rating;
-${whereClause}
-sort ${sortField};
-limit ${Number.isFinite(limit) ? limit : 20};
-`.trim();
+  const query = [
+    searchText ? `search "${searchText.replace(/"/g, "")}";\n` : "",
+    `fields id, name, cover.url, screenshots.url, platforms.abbreviation, rating, aggregated_rating;`,
+    whereClause,
+    searchText ? "" : `sort ${sortField};`,
+    `limit ${Number.isFinite(limit) ? limit : 20};`,
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .trim();
 
   try {
     console.log("[DEBUG] IGDB query:", query);
