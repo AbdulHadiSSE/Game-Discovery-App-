@@ -1,10 +1,8 @@
-import type { Genre } from "@/entities/Genre";
 import { SimpleGrid, Text } from "@chakra-ui/react";
 import useGames from "../hooks/useGames";
 import GameCard from "./GameCard";
 import GameCardSkeleton from "./GameCardSkeleton";
 import GameCardContainer from "./GameCardContainer";
-import { Platform } from "@/entities/Platform";
 import { GameQuery } from "@/App";
 
 interface Props {
@@ -18,7 +16,7 @@ const GamesGrid = ({ gameQuery }: Props) => {
   return (
     <>
       {error && <Text>{error}</Text>}
-      <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} padding="10px" gap={6}>
+      <SimpleGrid columns={{ sm: 1, md: 2, lg: 3 }} padding="10px" gap={6}>
         {isLoading &&
           skeletons.map((skeleton) => (
             <GameCardContainer key={skeleton}>

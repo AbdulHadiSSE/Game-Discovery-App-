@@ -35,6 +35,7 @@ const GenreList = ({ selectedGenre, onSelectGenre }: Props) => {
                 src={genre.image_background}
               />
               <Button
+                variant="plain"
                 onClick={() => onSelectGenre(genre)}
                 whiteSpace="normal"
                 textAlign="left"

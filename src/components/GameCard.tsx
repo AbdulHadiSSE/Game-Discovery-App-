@@ -1,4 +1,5 @@
 import type { Game } from "@/entities/Game";
+import getCroppedImageUrl from "@/services/image-url";
 import { Card, HStack, Heading, Image } from "@chakra-ui/react";
 import CriticScore from "./CriticScore";
 import PlatformIconList from "./PlatformIconList";
@@ -11,19 +12,17 @@ const GameCard = ({ game }: Props) => {
   return (
     <Card.Root height="100%">
       <Image
-        src={game.background_image}
+        src={getCroppedImageUrl(game.background_image)}
         w="100%"
-        maxH="200px"
+        height="200px"
         objectFit="cover"
       />
       <Card.Body>
-        <HStack justifyContent="space-between" alignItems="flex-start">
-          <Heading fontSize="md" lineClamp={2}>
-            {game.name}
-          </Heading>
+        <HStack justifyContent="space-between" marginBottom={3}>
+          <PlatformIconList platform={game.platform} />
           <CriticScore score={game.metacritic} />
         </HStack>
-        <PlatformIconList platform={game.platform} />
+        <Heading fontSize="2xl">{game.name}</Heading>
       </Card.Body>
     </Card.Root>
   );
