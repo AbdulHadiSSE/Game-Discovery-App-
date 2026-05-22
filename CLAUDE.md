@@ -14,11 +14,14 @@ npm run dev:full
 # Production build (type-checks first)
 npm run build
 
+# Preview the production build locally
+npm run preview
+
 # Backend only
 npm --prefix server run dev
 ```
 
-No test suite is configured.
+No test suite is configured. (`playwright` is installed as a devDependency but no tests have been written yet.)
 
 > **PowerShell:** `&&` is not a valid separator in all PS environments — use the npm scripts above, or `;` to chain commands.
 
@@ -72,6 +75,7 @@ App (gameQuery: GameQuery state)
 ├── NavBar            (logo + SearchInput + dark/light toggle; accepts onSearch prop)
 │   └── SearchInput   (form wrapper + InputGroup; calls onSearch(ref.current.value) on submit)
 ├── GenreList         (aside; genre thumbnail list; bold on selection; calls onSelectGenre)
+├── GameHeading       (renders "{platform} {genre} Games" heading; receives full gameQuery)
 ├── PlatformSelector  (Menu.Root dropdown; calls onSelectPlatform)
 ├── SortSelector      (Menu.Root dropdown; calls onSelectSortOrder)
 └── GamesGrid         (receives full gameQuery; SimpleGrid 1/2/3 cols; skeletons while loading)
@@ -88,6 +92,7 @@ The aside `GridItem` uses `hideBelow="lg"` to hide on mobile; aside width is `25
 - **`GameQuery` is exported from `App.tsx`** — `useGames` and `GamesGrid` import it from `@/App`
 - **IGDB search vs sort:** `search "text";` and `sort` cannot coexist in one IGDB query — when `searchText` is set, the backend omits `sort` and relaxes `rating_count` filter
 - **CriticScore:** green ≥ 75, yellow ≥ 60, red otherwise; hidden when `null`/`undefined`
+- **`getCroppedImageUrl`** (`src/services/image-url.ts`) is currently a stub that returns the URL unchanged — it's called by `GameCard` but not yet implemented
 - **Path alias:** `@` → `./src/` (both `vite.config.ts` and `tsconfig.json`)
 - **Backend restart required** when adding new routes — `tsx watch` hot-reloads handler files but not new route registrations in `index.ts`
 
