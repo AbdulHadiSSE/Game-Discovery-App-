@@ -4,4 +4,5 @@ export interface Game {
   background_image: string;
   platform: string;
   metacritic: number | null;
+  rating_top: number;
 }

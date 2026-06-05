@@ -57,12 +57,12 @@ export interface GameQuery {
 **Backend (`server/`):**
 - `index.ts` — Express app; mounts `/api/games`, `/api/genres`, `/api/platforms`, `/api/health`
 - `igdb.ts` — Twitch OAuth token cache + typed `igdbRequest(endpoint, query)` helper; exports `normalizeIgdbImageUrl()` (adds `https:` to protocol-relative URLs)
-- `routes/games.ts` — accepts `?limit=N` (1–50, default 20), `?genreId=N`, `?platforms=N`, `?ordering=X`, `?search=Q`; when `search` is present it uses IGDB's `search "text";` directive and drops `sort` (IGDB forbids combining them) and relaxes `rating_count >= 100`; normalizes to `{ id, name, background_image, platform, metacritic }`
+- `routes/games.ts` — accepts `?limit=N` (1–50, default 20), `?genreId=N`, `?platforms=N`, `?ordering=X`, `?search=Q`; when `search` is present it uses IGDB's `search "text";` directive and drops `sort` (IGDB forbids combining them) and relaxes `rating_count >= 100`; normalizes to `{ id, name, background_image, platform, metacritic, rating_top }` — `rating_top` is derived from IGDB score (0–100): ≥85→5, ≥70→4, ≥50→3, else 1 (maps to Emoji component's 🎯/👍/😐 thresholds)
 - `routes/genres.ts` — all genres; uses `mapWithConcurrency` (concurrency 6) to find each genre's best-rated game cover; 24-hour in-memory `genreImageCache`; returns `{ id, name, image_background }[]`
 - `routes/platforms.ts` — returns a hardcoded list of 9 major platforms `{ id, name, slug }`; no IGDB call (IGDB platform data is too fragmented to query reliably)
 
 **Frontend (`src/`):**
-- `entities/` — `Game`, `Genre`, `Platform` TypeScript interfaces
+- `entities/` — `Game` (`id, name, background_image, platform, metacritic, rating_top`), `Genre`, `Platform` TypeScript interfaces
 - `services/api-client.ts` — Axios instance with `baseURL: "/api"`
 - `hooks/useData<T>(endpoint, requestConfig?, deps?)` — generic base hook; fetches `T[]` with `AbortController` cleanup; clears data on re-fetch; re-runs when `deps` changes; spreads `requestConfig` into the Axios call; returns `{ data, error, isLoading }`
 - `hooks/useGames(gameQuery: GameQuery)` — passes `{ params: { genreId, platforms, ordering, search } }` to `useData`; uses `[gameQuery]` as deps (safe — `setGameQuery` always replaces the reference)
@@ -79,7 +79,7 @@ App (gameQuery: GameQuery state)
 ├── PlatformSelector  (Menu.Root dropdown; calls onSelectPlatform)
 ├── SortSelector      (Menu.Root dropdown; calls onSelectSortOrder)
 └── GamesGrid         (receives full gameQuery; SimpleGrid 1/2/3 cols; skeletons while loading)
-    └── GameCardContainer → GameCard (cover image, title, CriticScore, PlatformIconList)
+    └── GameCardContainer → GameCard (cover image, title, CriticScore, PlatformIconList, Emoji)
 ```
 
 The aside `GridItem` uses `hideBelow="lg"` to hide on mobile; aside width is `250px`.
@@ -92,7 +92,8 @@ The aside `GridItem` uses `hideBelow="lg"` to hide on mobile; aside width is `25
 - **`GameQuery` is exported from `App.tsx`** — `useGames` and `GamesGrid` import it from `@/App`
 - **IGDB search vs sort:** `search "text";` and `sort` cannot coexist in one IGDB query — when `searchText` is set, the backend omits `sort` and relaxes `rating_count` filter
 - **CriticScore:** green ≥ 75, yellow ≥ 60, red otherwise; hidden when `null`/`undefined`
-- **`getCroppedImageUrl`** (`src/services/image-url.ts`) is currently a stub that returns the URL unchanged — it's called by `GameCard` but not yet implemented
+- **Emoji** (`src/components/Emoji.tsx`): renders native text emoji based on `rating_top` — 3→😐, 4→👍, 5→🎯; returns `null` for values < 3 or falsy; uses `<Text>` not `<Image>` (no asset files)
+- **`getCroppedImageUrl`** (`src/services/image-url.ts`) is intentionally a passthrough — IGDB image sizing is handled on the backend (`t_screenshot_big`, `t_cover_big`), so no URL transformation is needed on the frontend
 - **Path alias:** `@` → `./src/` (both `vite.config.ts` and `tsconfig.json`)
 - **Backend restart required** when adding new routes — `tsx watch` hot-reloads handler files but not new route registrations in `index.ts`
 

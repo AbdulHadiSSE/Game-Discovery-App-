@@ -21,6 +21,7 @@ type ApiGame = {
   background_image: string;
   platform: string;
   metacritic: number | null;
+  rating_top: number;
 };
 
 export async function getGames(req: Request, res: Response) {
@@ -77,9 +78,7 @@ export async function getGames(req: Request, res: Response) {
     .trim();
 
   try {
-    console.log("[DEBUG] IGDB query:", query);
     const igdbGames = await igdbRequest<IgdbGame[]>("games", query);
-    console.log("[DEBUG] Raw IGDB response:", JSON.stringify(igdbGames, null, 2));
     const games: ApiGame[] = igdbGames.map((g) => ({
       id: g.id,
       name: g.name,
@@ -95,11 +94,18 @@ export async function getGames(req: Request, res: Response) {
         (g.aggregated_rating ?? g.rating ?? null) === null
           ? null
           : Math.round(Number(g.aggregated_rating ?? g.rating)),
+      rating_top: (() => {
+        const score = g.aggregated_rating ?? g.rating ?? null;
+        if (score === null) return 0;
+        if (score >= 85) return 5;
+        if (score >= 70) return 4;
+        if (score >= 50) return 3;
+        return 1;
+      })(),
     }));
 
     res.json(games);
   } catch (e: any) {
-    console.error("[DEBUG] Error fetching games:", e?.message, e?.stack);
     res.status(500).json({ message: e?.message ?? "Server error" });
   }
 }

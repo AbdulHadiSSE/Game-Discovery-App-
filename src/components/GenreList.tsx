@@ -24,6 +24,7 @@ const GenreList = ({ selectedGenre, onSelectGenre }: Props) => {
       <Heading fontSize="2xl" marginBottom={3}>
         Genras
       </Heading>
+
       <List.Root listStyleType="none">
         {data.map((genre) => (
           <List.Item key={genre.id} paddingY="5px">

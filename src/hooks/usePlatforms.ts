@@ -1,6 +1,5 @@
-import type { Platform } from "@/entities/Platform";
-import useData from "./useData";
+import platforms from "../data/platforms";
 
-const usePlatforms = () => useData<Platform>("/platforms");
+const usePlatforms = () => ({ data: platforms, isloading: false, error: null });
 
 export default usePlatforms;

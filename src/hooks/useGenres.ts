@@ -1,6 +1,5 @@
-import type { Genre } from "@/entities/Genre";
-import useData from "./useData";
+import genres from "../data/genres";
 
-const useGenres = () => useData<Genre>("/genres");
+const useGenres = () => ({ data: genres, isloading: false, error: null });
 
 export default useGenres;
