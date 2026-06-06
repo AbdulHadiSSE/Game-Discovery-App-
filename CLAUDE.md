@@ -62,6 +62,7 @@ export interface GameQuery {
 - `routes/platforms.ts` — returns a hardcoded list of 9 major platforms `{ id, name, slug }`; no IGDB call (IGDB platform data is too fragmented to query reliably)
 
 **Frontend (`src/`):**
+- `theme.ts` — custom Chakra v3 system via `createSystem(defaultConfig, ...)` with an overridden gray color scale (50–900); consumed by `components/ui/provider.tsx` as `<ChakraProvider value={system}>` — **do not import `defaultSystem`** anywhere, always use this custom system
 - `entities/` — `Game` (`id, name, background_image, platform, metacritic, rating_top`), `Genre`, `Platform` TypeScript interfaces
 - `services/api-client.ts` — Axios instance with `baseURL: "/api"`
 - `hooks/useData<T>(endpoint, requestConfig?, deps?)` — generic base hook; fetches `T[]` with `AbortController` cleanup; clears data on re-fetch; re-runs when `deps` changes; spreads `requestConfig` into the Axios call; returns `{ data, error, isLoading }`
@@ -85,6 +86,7 @@ App (gameQuery: GameQuery state)
 The aside `GridItem` uses `hideBelow="lg"` to hide on mobile; aside width is `250px`.
 
 **Key details:**
+- **Theming (v3 vs v2):** Chakra UI v3 replaced `extendTheme()` with `createSystem(defaultConfig, overrides)` — `src/theme.ts` holds the custom gray scale; `provider.tsx` passes `defaultTheme="dark"` to `ColorModeProvider` (next-themes), which is the v3 equivalent of v2's `initialColorMode: 'dark'`
 - **Chakra UI v3:** always use compound API (`Card.Root`, `Card.Body`, `Menu.Root`, `Menu.Trigger`, `Menu.Content`, `Menu.Item`, `List.Root`, `List.Item`) — v2 flat named exports (`MenuButton`, `MenuList`, etc.) do not exist in v3
 - **`Menu` is a namespace in v3**, not a component — `<Menu>` causes a TS error; use `<Menu.Root>`
 - **`InputGroup` in v3** takes `startElement`/`endElement` as props — there is no `InputLeftElement` child component (v2 API)
