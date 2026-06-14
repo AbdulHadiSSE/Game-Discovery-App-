@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { igdbRequest, normalizeIgdbImageUrl } from "./_igdb";
+import { igdbRequest, normalizeIgdbImageUrl } from "./_igdb.js";
 
 type IgdbGenre = { id: number; name: string };
 type IgdbCover = { url?: string | null };
